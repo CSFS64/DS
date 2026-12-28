@@ -2,6 +2,10 @@
 
 Responsive GitHub Pages archive for **delayed historical** regional UAV-alert records from official local sources.
 
+## 新闻回顾（独立功能）
+
+[阅读七频道中文新闻简报](news/latest.md) · [设置、覆盖范围与限制](news/README.md)。只汇总历史报道主题，独立于地图和警报数据。
+
 ## What v5 changes
 
 ### Rich vector map
