@@ -1,0 +1,56 @@
+name: Telegram press export
+on:
+  workflow_dispatch:
+    inputs:
+      day:
+        description: '指定日期 YYYY-MM-DD（UTC+8），留空按小时回溯'
+        type: string
+        required: false
+      hours:
+        description: '回溯小时数（1–168）'
+        type: string
+        default: '24'
+  schedule:
+    - cron: '17 * * * *'
+  push:
+    paths: ['news/**', '.github/workflows/telegram-press.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: python -m unittest discover -s news
+  export:
+    needs: test
+    if: github.event_name != 'push' && github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: python news/press.py
+        env:
+          NEWS_DAY: ${{ inputs.day }}
+          NEWS_HOURS: ${{ inputs.hours }}
+          TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
+          TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
+          TELEGRAM_SESSION: ${{ secrets.TELEGRAM_SESSION }}
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('press.json') != ''
+        with:
+          name: telegram-press-${{ github.run_id }}
+          path: press.json
+          retention-days: 3
